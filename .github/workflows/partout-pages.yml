@@ -1,0 +1,48 @@
+name: PARTOUT web preview (GitHub Pages)
+
+# Publishes the PWA so it can be opened on any phone. Requires:
+# Settings → Pages → Build and deployment → Source: "GitHub Actions".
+on:
+  push:
+    paths: ['partout/**', '.github/workflows/partout-pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: partout-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    # Runs on push only once the repository variable PARTOUT_PAGES_ENABLED=true is set.
+    if: github.event_name == 'workflow_dispatch' || vars.PARTOUT_PAGES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_PUBLIC_SITE_URL: ${{ vars.VITE_PUBLIC_SITE_URL }}
+      VITE_PAYPAL_DONATION_URL: ${{ vars.VITE_PAYPAL_DONATION_URL }}
+      VITE_PUBLIC_LAUNCH_DATE: ${{ vars.VITE_PUBLIC_LAUNCH_DATE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: partout/package-lock.json
+      - run: npm ci && npm test && npm run build
+        working-directory: partout
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: partout/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

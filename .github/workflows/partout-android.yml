@@ -1,0 +1,91 @@
+name: PARTOUT Android APK
+
+# Builds the Android app in the cloud so no local Android Studio is needed.
+on:
+  push:
+    paths: ['partout/**', '.github/workflows/partout-android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: partout-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: partout
+    env:
+      # Public client configuration (Settings → Secrets and variables → Actions → Variables).
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_PUBLIC_SITE_URL: ${{ vars.VITE_PUBLIC_SITE_URL }}
+      VITE_PAYPAL_DONATION_URL: ${{ vars.VITE_PAYPAL_DONATION_URL }}
+      VITE_PUBLIC_LAUNCH_DATE: ${{ vars.VITE_PUBLIC_LAUNCH_DATE }}
+      HAS_KEYSTORE: ${{ secrets.PARTOUT_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: partout/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Build debug APK
+        working-directory: partout/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: partout-debug-apk
+          path: partout/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      # Signed release APK — runs only after the signing secrets have been configured.
+      - name: Decode keystore
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.PARTOUT_KEYSTORE_BASE64 }}
+        if: env.HAS_KEYSTORE == 'true'
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/partout-release.jks"
+          echo "path=$RUNNER_TEMP/partout-release.jks" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed release APK
+        if: steps.keystore.outputs.path != ''
+        working-directory: partout/android
+        env:
+          PARTOUT_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
+          PARTOUT_KEYSTORE_PASSWORD: ${{ secrets.PARTOUT_KEYSTORE_PASSWORD }}
+          PARTOUT_KEY_ALIAS: ${{ secrets.PARTOUT_KEY_ALIAS }}
+          PARTOUT_KEY_PASSWORD: ${{ secrets.PARTOUT_KEY_PASSWORD }}
+          PARTOUT_VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew --no-daemon assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        if: steps.keystore.outputs.path != ''
+        with:
+          name: partout-release-apk
+          path: partout/android/app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/partout-release.jks"
