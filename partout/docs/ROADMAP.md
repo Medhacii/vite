@@ -34,6 +34,9 @@ Works now:
   Overdue scheduled jobs become ACTION REQUIRED.
 * Home counts, Scheduled / Published lists, Calendar with dots per day, Media list — all from the user's own data.
 * Saved hashtag groups; export / delete on-device data.
+* Share from the Gallery: Gallery → Share → PARTOUT opens the editor with the video (streamed copy, low memory).
+* Editor autosave (texts, hashtags, destinations, schedule) in case Android closes the app while the gallery is open.
+* Signed release APK (0.2.0) — every future version must use the same key to install as an update.
 * Debug APK built and verified to package (permissions: notifications, exact alarms, boot).
 
 ## Phase 2 — Editor completion

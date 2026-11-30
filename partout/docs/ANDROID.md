@@ -42,6 +42,11 @@ blocks `*.jks`/`*.keystore`) and is deleted from the build machine after use.
 For Google Play later you will need an AAB (`bundleRelease`) and a Play Console account (one-time fee —
 not required now).
 
+## Version numbers
+
+Locally signed builds use versionCode 200+; GitHub release builds use 1000 + run number, so a
+GitHub build always installs as an update over a local one (same key required).
+
 ## Optional: local build
 
 Only if you have a powerful machine: `npm run cap:sync` then `npm run cap:open` (Android Studio).

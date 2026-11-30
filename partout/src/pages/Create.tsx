@@ -12,6 +12,7 @@ import { deleteGroup, listGroups, newId, saveGroup, savePublication, sessionVide
 import { notificationId, remindersSupported, scheduleReminder } from '../lib/device'
 import { zonedToUtc } from '../lib/time'
 import { navigate } from '../lib/router'
+import { hasIncomingVideo, onIncomingVideo, takeIncomingVideo } from '../lib/incoming'
 
 type Privacy = 'public' | 'unlisted' | 'private'
 type When = 'now' | 'schedule'
@@ -40,36 +41,60 @@ function timezones(): string[] {
 }
 
 const FRAME_POSITIONS = [0.1, 0.35, 0.6, 0.85]
+const DRAFT_KEY = 'partout.editorDraft.v1'
+
+interface EditorDraft {
+  mode: PublishMode
+  title: string
+  description: string
+  caption: string
+  hashtags: string[]
+  ytTags: string
+  privacy: Privacy
+  dests: Record<DestinationId, DestinationDraft>
+  scheduleAt: string
+  timezone: string
+}
+
+/** The editor text is autosaved: Android may close the app while the gallery is open on modest phones. */
+function loadDraft(): Partial<EditorDraft> {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '{}') as Partial<EditorDraft>
+  } catch {
+    return {}
+  }
+}
 
 export function Create() {
   const { t, lang } = useI18n()
   const fileRef = useRef<HTMLInputElement>(null)
   const thumbRef = useRef<HTMLInputElement>(null)
 
-  const [mode, setMode] = useState<PublishMode>('vertical')
+  const [draft] = useState(loadDraft)
+  const [mode, setMode] = useState<PublishMode>(draft.mode ?? 'vertical')
   const [video, setVideo] = useState<VideoInfo | null>(null)
   const [videoError, setVideoError] = useState<MessageKey | null>(null)
   const [reading, setReading] = useState(false)
 
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [caption, setCaption] = useState('')
-  const [hashtags, setHashtags] = useState<string[]>([])
+  const [title, setTitle] = useState(draft.title ?? '')
+  const [description, setDescription] = useState(draft.description ?? '')
+  const [caption, setCaption] = useState(draft.caption ?? '')
+  const [hashtags, setHashtags] = useState<string[]>(draft.hashtags ?? [])
   const [tagInput, setTagInput] = useState('')
-  const [ytTags, setYtTags] = useState('')
-  const [privacy, setPrivacy] = useState<Privacy>('private')
+  const [ytTags, setYtTags] = useState(draft.ytTags ?? '')
+  const [privacy, setPrivacy] = useState<Privacy>(draft.privacy ?? 'private')
 
   const [frames, setFrames] = useState<string[]>([])
   const [customThumb, setCustomThumb] = useState<string | null>(null)
   const [thumb, setThumb] = useState<string | null>(null)
 
-  const [dests, setDests] = useState(initialDests)
+  const [dests, setDests] = useState(() => ({ ...initialDests(), ...draft.dests }))
   const [expanded, setExpanded] = useState<DestinationId | null>(null)
 
   const [when, setWhen] = useState<When>('now')
-  const [scheduleAt, setScheduleAt] = useState('')
+  const [scheduleAt, setScheduleAt] = useState(draft.scheduleAt ?? '')
   const tzList = useMemo(timezones, [])
-  const [timezone, setTimezone] = useState(tzList[0])
+  const [timezone, setTimezone] = useState(draft.timezone && tzList.includes(draft.timezone) ? draft.timezone : tzList[0])
 
   const [submitMsg, setSubmitMsg] = useState<{ tone: 'warn' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -79,6 +104,37 @@ export function Create() {
   // Release object URLs when the video / thumbnail change or the page unmounts.
   useEffect(() => () => { if (video) URL.revokeObjectURL(video.url) }, [video])
   useEffect(() => () => { if (customThumb) URL.revokeObjectURL(customThumb) }, [customThumb])
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const d: EditorDraft = { mode, title, description, caption, hashtags, ytTags, privacy, dests, scheduleAt, timezone }
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(d))
+      } catch {
+        /* ignore */
+      }
+    }, 400)
+    return () => window.clearTimeout(id)
+  }, [mode, title, description, caption, hashtags, ytTags, privacy, dests, scheduleAt, timezone])
+
+  function resetEditor() {
+    try {
+      localStorage.removeItem(DRAFT_KEY)
+    } catch {
+      /* ignore */
+    }
+    setTitle('')
+    setDescription('')
+    setCaption('')
+    setHashtags([])
+    setYtTags('')
+    setDests(initialDests())
+    setScheduleAt('')
+    setVideo(null)
+    setFrames([])
+    setThumb(null)
+    setCustomThumb(null)
+  }
 
   const available = mode === 'vertical' ? VERTICAL_DESTINATIONS : LONG_FORM_DESTINATIONS
   const selected = available.filter((id) => dests[id].enabled)
@@ -129,6 +185,21 @@ export function Create() {
       if (fileRef.current) fileRef.current.value = ''
     }
   }
+
+  // Video shared from the Gallery (Share → PARTOUT).
+  useEffect(() => {
+    const load = () => {
+      if (!hasIncomingVideo()) return
+      setReading(true)
+      takeIncomingVideo()
+        .then((f) => (f ? onPickVideo(f) : setVideoError('create.errUnreadable')))
+        .catch(() => setVideoError('create.errUnreadable'))
+        .finally(() => setReading(false))
+    }
+    load()
+    return onIncomingVideo(load)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function onPickThumb(file: File | undefined) {
     if (!file) return
@@ -210,6 +281,7 @@ export function Create() {
     })
     sessionVideos.set(id, video.file)
     setBusy(false)
+    resetEditor()
     if (kind === 'now') navigate(`/post/${id}`)
     else setSubmitMsg({ tone: 'warn', text: [t('create.savedLocal'), t('create.jobsSummary', { n: jobs.length }), reminderNote].filter(Boolean).join(' ') })
   }

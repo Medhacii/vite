@@ -76,8 +76,8 @@ jobs:
           PARTOUT_KEYSTORE_PASSWORD: ${{ secrets.PARTOUT_KEYSTORE_PASSWORD }}
           PARTOUT_KEY_ALIAS: ${{ secrets.PARTOUT_KEY_ALIAS }}
           PARTOUT_KEY_PASSWORD: ${{ secrets.PARTOUT_KEY_PASSWORD }}
-          PARTOUT_VERSION_CODE: ${{ github.run_number }}
-        run: ./gradlew --no-daemon assembleRelease
+        # versionCode 1000+N stays above locally built versions so CI releases install as updates.
+        run: PARTOUT_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER)) ./gradlew --no-daemon assembleRelease
 
       - uses: actions/upload-artifact@v4
         if: steps.keystore.outputs.path != ''
