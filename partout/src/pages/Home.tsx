@@ -58,8 +58,8 @@ export function Home() {
       <section className="card">
         <h2>{t('home.startTitle')}</h2>
         <ol className="steps">
-          <li><Link to="/accounts" className="text-link">{t('home.step1')}</Link></li>
-          <li><Link to="/create" className="text-link">{t('home.step2')}</Link></li>
+          <li><Link to="/create" className="text-link">{t('home.step1')}</Link></li>
+          <li>{t('home.step2')}</li>
           <li>{t('home.step3')}</li>
         </ol>
       </section>

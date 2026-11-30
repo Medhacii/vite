@@ -65,9 +65,9 @@ export const ar: Record<MessageKey, string> = {
   'home.overview': 'نظرة عامة على المنشورات',
   'home.noData': 'لا توجد منشورات بعد.',
   'home.startTitle': 'ابدأ الآن',
-  'home.step1': 'اربط حساباتك الاجتماعية',
-  'home.step2': 'اختر فيديو من معرض الصور',
-  'home.step3': 'اكتب مرة واحدة، اختر الوجهات، ثم انشر أو جدول',
+  'home.step1': 'اضغط «إنشاء» واختر فيديو',
+  'home.step2': 'اكتب النص مرة واحدة واختر المنصات',
+  'home.step3': 'اضغط «انشر الآن» واتبع المساعد',
   'home.createCta': 'إنشاء منشور',
   'home.freeBadge': 'مجاني · بدون إعلانات',
 
@@ -250,4 +250,9 @@ export const ar: Record<MessageKey, string> = {
   'profile.exportLocal': 'تصدير البيانات الموجودة على هذا الهاتف',
   'profile.clearLocal': 'حذف البيانات الموجودة على هذا الهاتف',
   'profile.clearConfirm': 'حذف كل منشورات PARTOUT ومجموعات الوسوم من هذا الهاتف؟',
+  'accounts.soon': 'قريبًا',
+  'accounts.nowTitle': 'انشر اليوم بدون ربط الحسابات',
+  'accounts.nowSteps': '1. إنشاء ← اختر الفيديو ← اكتب النص ← اختر إنستغرام وتيك توك وفيسبوك ويوتيوب.\n2. اضغط «انشر الآن».\n3. في المساعد، لكل منصة: نسخ النص ← مشاركة الفيديو مع التطبيق ← الصق النص وانشر في التطبيق ← نشرته.',
+  'accounts.nowCta': 'إنشاء منشور',
+  'accounts.laterTitle': 'الربط التلقائي (لاحقًا)',
 }

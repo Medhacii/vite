@@ -65,9 +65,9 @@ export const fr: Record<MessageKey, string> = {
   'home.overview': 'Aperçu des publications',
   'home.noData': 'Aucune publication pour le moment.',
   'home.startTitle': 'Pour commencer',
-  'home.step1': 'Connectez vos comptes sociaux',
-  'home.step2': 'Choisissez une vidéo dans votre galerie',
-  'home.step3': 'Rédigez une fois, choisissez les destinations, publiez ou programmez',
+  'home.step1': 'Appuyez sur Créer et choisissez une vidéo',
+  'home.step2': 'Écrivez le texte une fois et cochez les plateformes',
+  'home.step3': 'Appuyez sur PUBLIER MAINTENANT et suivez l’assistant',
   'home.createCta': 'Créer une publication',
   'home.freeBadge': 'Gratuit · Sans pub',
 
@@ -250,4 +250,9 @@ export const fr: Record<MessageKey, string> = {
   'profile.exportLocal': 'Exporter les données de ce téléphone',
   'profile.clearLocal': 'Supprimer les données de ce téléphone',
   'profile.clearConfirm': 'Supprimer toutes les publications et groupes de hashtags PARTOUT de ce téléphone ?',
+  'accounts.soon': 'Bientôt',
+  'accounts.nowTitle': 'Publier aujourd’hui, sans connexion',
+  'accounts.nowSteps': '1. Créer → choisissez la vidéo → écrivez le texte → cochez Instagram, TikTok, Facebook, YouTube.\n2. Appuyez sur PUBLIER MAINTENANT.\n3. Dans l’assistant, pour chaque plateforme : Copier le texte → Partager la vidéo vers l’application → collez et publiez dans l’application → Je l’ai publiée.',
+  'accounts.nowCta': 'Créer une publication',
+  'accounts.laterTitle': 'Connexion automatique (plus tard)',
 }

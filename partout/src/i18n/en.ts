@@ -63,9 +63,9 @@ export const en = {
   'home.overview': 'Publication overview',
   'home.noData': 'No publications yet.',
   'home.startTitle': 'Get started',
-  'home.step1': 'Connect your social accounts',
-  'home.step2': 'Pick a video from your gallery',
-  'home.step3': 'Write once, choose destinations, publish or schedule',
+  'home.step1': 'Tap Create and choose a video',
+  'home.step2': 'Write the text once and tick the platforms',
+  'home.step3': 'Tap PUBLISH NOW and follow the assistant',
   'home.createCta': 'Create a publication',
   'home.freeBadge': 'Free · No ads',
 
@@ -248,6 +248,11 @@ export const en = {
   'profile.exportLocal': 'Export data on this phone',
   'profile.clearLocal': 'Delete data on this phone',
   'profile.clearConfirm': 'Delete all PARTOUT publications and hashtag groups on this phone?',
+  'accounts.soon': 'Coming soon',
+  'accounts.nowTitle': 'Publish today, without connecting',
+  'accounts.nowSteps': '1. Create → choose the video → write the text → tick Instagram, TikTok, Facebook, YouTube.\n2. Tap PUBLISH NOW.\n3. In the assistant, for each platform: Copy text → Share video to the app → paste and publish in the app → I published it.',
+  'accounts.nowCta': 'Create a publication',
+  'accounts.laterTitle': 'Automatic connection (later)',
 }
 
 export type MessageKey = keyof typeof en
