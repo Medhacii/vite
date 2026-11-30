@@ -36,6 +36,15 @@ export function AppShell({ path, children }: { path: string; children: React.Rea
   useEffect(() => setDrawer(false), [path])
   useEffect(() => {
     if (!drawer) return
+    const onBack = (e: Event) => {
+      e.preventDefault() // consumed: just close the menu
+      setDrawer(false)
+    }
+    window.addEventListener('partout:back', onBack)
+    return () => window.removeEventListener('partout:back', onBack)
+  }, [drawer])
+  useEffect(() => {
+    if (!drawer) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false)
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
