@@ -219,3 +219,17 @@ input[type='datetime-local'] { color-scheme: dark; }
 .legal p { color: #ccc; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- Personal mode ---------- */
+.copy-box { white-space: pre-wrap; word-break: break-word; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 0.9rem; max-height: 220px; overflow-y: auto; }
+.job-done { opacity: 0.75; }
+.ellipsis { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-row { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: inherit; }
+.job-row:hover { border-color: #444; }
+.cal-cell { position: relative; }
+.cal-cell.has::after { content: ''; position: absolute; bottom: 5px; width: 5px; height: 5px; border-radius: 50%; background: #fff; }
+.cal-cell.today.has::after { background: #000; }
+.cal-cell.selected { outline: 1px solid #fff; }
+.group-chip { border-style: dashed; }
+button.cal-cell { background: none; border: 0; cursor: pointer; font: inherit; color: #ccc; }
+button.cal-cell.today { background: #fff; color: #000; }

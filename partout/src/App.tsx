@@ -16,6 +16,7 @@ import { Support } from './pages/Support'
 import { Settings } from './pages/Settings'
 import { Profile } from './pages/Profile'
 import { Failed, Media, Published, Scheduled } from './pages/Lists'
+import { Post } from './pages/Post'
 
 const PUBLIC: Record<string, () => React.ReactElement> = {
   '/login': () => <Login />,
@@ -52,13 +53,14 @@ export function App() {
     if (!ready) return
     if (!signedIn && !(path in PUBLIC)) navigate('/login', true)
     else if (session && AUTH_ONLY.has(path)) navigate('/', true)
-    else if (signedIn && !(path in PUBLIC) && !(path in PRIVATE)) navigate('/', true)
+    else if (signedIn && !(path in PUBLIC) && !(path in PRIVATE) && !path.startsWith('/post/')) navigate('/', true)
     window.scrollTo(0, 0)
   }, [ready, signedIn, session, path])
 
   if (!ready) return <div className="splash" aria-busy="true">{t('common.loading')}</div>
   if (path in PUBLIC) return PUBLIC[path]()
   if (!signedIn) return null
+  if (path.startsWith('/post/')) return <AppShell path={path}><Post id={decodeURIComponent(path.slice(6))} /></AppShell>
   const page = PRIVATE[path] ?? PRIVATE['/']
   return <AppShell path={path}>{page()}</AppShell>
 }

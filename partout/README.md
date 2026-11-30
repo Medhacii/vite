@@ -18,7 +18,10 @@ no ads, no subscription, no credit card.
 Nothing heavy runs on your computer: no Docker, no local database, no Android Studio, no video
 transcoding. Builds, scheduling and publishing all happen in the cloud.
 
-## Current status — Phase 1 (foundation)
+## Current status — Phase 1 + personal mode
+
+Usable today with no account and no cost: prepare once, get reminded, share the video and the right
+text into each app. See [docs/FREE_PERSONAL_USE.md](docs/FREE_PERSONAL_USE.md).
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for exactly what works and what is next.
 
@@ -85,4 +88,5 @@ partout/
 * [docs/ANDROID.md](docs/ANDROID.md) — cloud APK builds, installing, release signing
 * [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — PWA on GitHub Pages
 * [docs/API_SETUP.md](docs/API_SETUP.md) — Google/YouTube, Meta, TikTok developer apps (phase 3–5)
+* [docs/FREE_PERSONAL_USE.md](docs/FREE_PERSONAL_USE.md) — zero-cost plan: personal use, then sharing
 * [docs/ROADMAP.md](docs/ROADMAP.md) — phases and status

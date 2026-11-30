@@ -4,6 +4,9 @@ import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import { Notice, PageHeader } from '../components/ui'
 import { Icon } from '../components/Icon'
+import { clearLocalData, exportLocalData } from '../lib/localStore'
+import { share } from '../lib/native'
+import { copyText } from '../lib/device'
 
 export function Profile() {
   const { t, lang } = useI18n()
@@ -46,6 +49,25 @@ export function Profile() {
 
       <section className="card stack">
         <h2><Icon name="shield" size={18} /> {t('profile.data')}</h2>
+        <button
+          type="button"
+          className="btn btn-outline"
+          onClick={async () => {
+            const json = exportLocalData()
+            if (!(await share({ title: 'PARTOUT data', text: json }))) {
+              const a = document.createElement('a')
+              a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+              a.download = 'partout-data.json'
+              a.click()
+              await copyText(json)
+            }
+          }}
+        >
+          {t('profile.exportLocal')}
+        </button>
+        <button type="button" className="btn btn-outline" onClick={() => window.confirm(t('profile.clearConfirm')) && clearLocalData()}>
+          {t('profile.clearLocal')}
+        </button>
         <button type="button" className="btn btn-outline" disabled>{t('profile.export')}</button>
         <button type="button" className="btn btn-danger" disabled>{t('profile.delete')}</button>
         <p className="muted small">{t('profile.deleteHelp')}</p>

@@ -3,11 +3,18 @@ import { useAuth } from '../auth/AuthProvider'
 import { Link } from '../lib/router'
 import { ALL_STATUSES } from '../integrations/platforms'
 import { Icon } from '../components/Icon'
-import { Notice, StatusPill } from '../components/ui'
+import { StatusPill } from '../components/ui'
+import { usePublications } from '../lib/useLocal'
+import { allJobs, statusCounts } from '../lib/localStore'
+import { JobList } from '../components/JobList'
 
 export function Home() {
   const { t } = useI18n()
   const { session } = useAuth()
+  const pubs = usePublications()
+  const counts = statusCounts(pubs)
+  const waiting = allJobs(pubs).filter(({ job }) => job.status === 'ACTION_REQUIRED')
+  const recent = allJobs(pubs.slice(0, 3))
   const name = (session?.user.user_metadata?.display_name as string | undefined) || session?.user.email?.split('@')[0]
 
   return (
@@ -21,19 +28,32 @@ export function Home() {
         </Link>
       </section>
 
+      {waiting.length > 0 && (
+        <section className="card stack">
+          <h2>{t('home.waiting', { n: waiting.length })}</h2>
+          <JobList items={waiting} />
+        </section>
+      )}
+
       <section className="card">
         <h2>{t('home.overview')}</h2>
         <div className="status-grid">
           {ALL_STATUSES.map((s) => (
             <div key={s} className="status-cell">
-              {/* Real counts come from the database in phase 3/4; never invented here. */}
-              <span className="status-count">—</span>
+              <span className="status-count">{counts[s]}</span>
               <StatusPill status={s} />
             </div>
           ))}
         </div>
-        <Notice>{t('list.pending')}</Notice>
+        <p className="muted small">{t('list.local')}</p>
       </section>
+
+      {recent.length > 0 && (
+        <section className="card stack">
+          <h2>{t('home.recent')}</h2>
+          <JobList items={recent} />
+        </section>
+      )}
 
       <section className="card">
         <h2>{t('home.startTitle')}</h2>

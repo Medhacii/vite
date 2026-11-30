@@ -24,6 +24,18 @@ Works now:
 * PWA manifest, icons, service worker; Capacitor Android project with PARTOUT icon/splash.
 * GitHub Actions: Android debug APK (+ signed release when secrets exist), GitHub Pages deploy.
 
+## Personal mode ✅ (added)
+* Use without an account ("Use on this phone without an account"), remembered on the device.
+* PUBLISH NOW / SCHEDULE save the publication on the phone with one job per destination.
+* Publish assistant: per-platform final text (caption + hashtags within each limit), copy buttons,
+  share the video straight into the platform app (chunked copy, low memory), open the platform,
+  "I published it" confirmation (never assumed), undo, delete.
+* Scheduled reminders as Android notifications (work with the app closed); tapping opens the assistant.
+  Overdue scheduled jobs become ACTION REQUIRED.
+* Home counts, Scheduled / Published lists, Calendar with dots per day, Media list — all from the user's own data.
+* Saved hashtag groups; export / delete on-device data.
+* Debug APK built and verified to package (permissions: notifications, exact alarms, boot).
+
 ## Phase 2 — Editor completion
 Resumable upload with progress, drafts saved to the database, editor polish from real-device feedback.
 

@@ -8,6 +8,10 @@ import { DESTINATIONS, LONG_FORM_DESTINATIONS, VERTICAL_DESTINATIONS, checkDesti
 import type { DestinationDraft, DestinationId, PublishMode } from '../integrations/types'
 import { Notice, PageHeader, PlatformMark } from '../components/ui'
 import { Icon } from '../components/Icon'
+import { deleteGroup, listGroups, newId, saveGroup, savePublication, sessionVideos, subscribe, type LocalJob } from '../lib/localStore'
+import { notificationId, remindersSupported, scheduleReminder } from '../lib/device'
+import { zonedToUtc } from '../lib/time'
+import { navigate } from '../lib/router'
 
 type Privacy = 'public' | 'unlisted' | 'private'
 type When = 'now' | 'schedule'
@@ -68,6 +72,9 @@ export function Create() {
   const [timezone, setTimezone] = useState(tzList[0])
 
   const [submitMsg, setSubmitMsg] = useState<{ tone: 'warn' | 'error'; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [groups, setGroups] = useState(listGroups)
+  useEffect(() => subscribe(() => setGroups(listGroups())), [])
 
   // Release object URLs when the video / thumbnail change or the page unmounts.
   useEffect(() => () => { if (video) URL.revokeObjectURL(video.url) }, [video])
@@ -145,15 +152,66 @@ export function Create() {
     setSubmitMsg(null)
   }
 
-  function submit(kind: When) {
+  async function submit(kind: When) {
     setWhen(kind)
     if (!video) return setSubmitMsg({ tone: 'error', text: t('create.needVideo') })
     if (selected.length === 0) return setSubmitMsg({ tone: 'error', text: t('create.needDestination') })
-    if (kind === 'schedule' && selected.some((id) => !(dests[id].scheduleAt || scheduleAt))) {
-      return setSubmitMsg({ tone: 'error', text: t('create.needSchedule') })
+    const times = new Map<DestinationId, Date | undefined>()
+    if (kind === 'schedule') {
+      for (const id of selected) {
+        const at = zonedToUtc(dests[id].scheduleAt || scheduleAt, timezone)
+        if (!at) return setSubmitMsg({ tone: 'error', text: t('create.needSchedule') })
+        if (at.getTime() <= Date.now()) return setSubmitMsg({ tone: 'error', text: t('create.pastSchedule') })
+        times.set(id, at)
+      }
     }
-    // Phase 1: no storage / accounts / server yet. Be explicit that nothing was sent.
-    setSubmitMsg({ tone: 'warn', text: `${t('create.jobsSummary', { n: selected.length })} ${t('create.backendPending')}` })
+    setBusy(true)
+    const id = newId()
+    const sharedCaption = mode === 'vertical' ? caption : ''
+    // One independent job per destination.
+    const jobs: LocalJob[] = selected.map((dest) => ({
+      destination: dest,
+      status: kind === 'schedule' ? 'SCHEDULED' : 'ACTION_REQUIRED',
+      scheduledAt: times.get(dest)?.toISOString(),
+      title: (dests[dest].title || title).trim(),
+      description: (dests[dest].description || description).trim(),
+      caption: (dests[dest].caption || sharedCaption).trim(),
+    }))
+    let reminderNote = ''
+    if (kind === 'schedule') {
+      if (!remindersSupported) reminderNote = t('create.reminderWeb')
+      else {
+        let ok = true
+        for (const job of jobs) {
+          const nid = notificationId()
+          const done = await scheduleReminder({
+            id: nid,
+            at: new Date(job.scheduledAt!),
+            title: `PARTOUT · ${t(`dest.${job.destination}`)}`,
+            body: job.title || video.name,
+            pubId: id,
+          }).catch(() => false)
+          if (done) job.notificationId = nid
+          ok &&= done
+        }
+        reminderNote = ok ? t('create.reminderSet') : t('create.reminderDenied')
+      }
+    }
+    savePublication({
+      id,
+      createdAt: new Date().toISOString(),
+      mode,
+      timezone,
+      hashtags,
+      ytTags: ytTags.split(',').map((x) => x.trim()).filter(Boolean),
+      privacy,
+      video: { name: video.name, size: video.size, duration: video.duration, width: video.width, height: video.height },
+      jobs,
+    })
+    sessionVideos.set(id, video.file)
+    setBusy(false)
+    if (kind === 'now') navigate(`/post/${id}`)
+    else setSubmitMsg({ tone: 'warn', text: [t('create.savedLocal'), t('create.jobsSummary', { n: jobs.length }), reminderNote].filter(Boolean).join(' ') })
   }
 
   const fieldLabel = (f: 'title' | 'description' | 'caption') =>
@@ -256,6 +314,33 @@ export function Create() {
             </div>
           )}
         </div>
+        {(groups.length > 0 || hashtags.length > 0) && (
+          <div className="field">
+            <span>{t('groups.title')}</span>
+            <div className="chips">
+              {groups.map((g) => (
+                <span key={g.name} className="chip group-chip">
+                  <button type="button" className="chip-x" onClick={() => setHashtags((h) => addHashtags(h, g.tags.join(' ')))}>
+                    <bdi>{g.name}</bdi> <span className="muted small">({g.tags.length})</span>
+                  </button>
+                  <button type="button" className="chip-x" aria-label={t('groups.delete', { name: g.name })} onClick={() => deleteGroup(g.name)}>×</button>
+                </span>
+              ))}
+              {hashtags.length > 0 && (
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => {
+                    const name = window.prompt(t('groups.namePrompt'))
+                    if (name) saveGroup({ name, tags: hashtags })
+                  }}
+                >
+                  + {t('groups.save')}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         {mode === 'long_form' && (
           <>
             <label className="field">
@@ -368,10 +453,11 @@ export function Create() {
           </select>
         </label>
         {selected.length > 0 && <p className="muted small">{t('create.jobsSummary', { n: selected.length })}</p>}
+        <p className="muted small">{t('create.manualNote')}</p>
         {submitMsg && <Notice tone={submitMsg.tone}>{submitMsg.text}</Notice>}
         <div className="actions">
-          <button type="button" className={`btn ${when === 'now' ? 'btn-primary' : 'btn-outline'}`} onClick={() => submit('now')}>{t('create.publishNow')}</button>
-          <button type="button" className={`btn ${when === 'schedule' ? 'btn-primary' : 'btn-outline'}`} onClick={() => submit('schedule')}>{t('create.schedule')}</button>
+          <button type="button" className={`btn ${when === 'now' ? 'btn-primary' : 'btn-outline'}`} onClick={() => submit('now')} disabled={busy}>{t('create.publishNow')}</button>
+          <button type="button" className={`btn ${when === 'schedule' ? 'btn-primary' : 'btn-outline'}`} onClick={() => submit('schedule')} disabled={busy}>{t('create.schedule')}</button>
         </div>
       </section>
     </div>

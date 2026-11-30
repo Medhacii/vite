@@ -17,7 +17,23 @@ const Ctx = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(!supabase)
   const [session, setSession] = useState<Session | null>(null)
-  const [preview, setPreview] = useState(false)
+  // Personal (no-account) mode is remembered on this device.
+  const [preview, setPreviewState] = useState(() => {
+    try {
+      return localStorage.getItem('partout.personalMode') === '1'
+    } catch {
+      return false
+    }
+  })
+  const setPreview = (on: boolean) => {
+    setPreviewState(on)
+    try {
+      if (on) localStorage.setItem('partout.personalMode', '1')
+      else localStorage.removeItem('partout.personalMode')
+    } catch {
+      /* ignore */
+    }
+  }
 
   useEffect(() => {
     if (!supabase) return
@@ -49,6 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         navigate('/login', true)
       },
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [ready, session, preview],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
